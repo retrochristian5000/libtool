@@ -1777,7 +1777,9 @@ compiler."
 
     $opt_dry_run || $RM $removelist
     func_append removelist " $lockfile"
-    trap '$opt_dry_run || $RM $removelist; exit $EXIT_FAILURE' 1 2 15
+    trap '$opt_dry_run || $RM $removelist; exit $EXIT_FAILURE' 1 2
+    # Preserve termination after cleaning partial compile outputs and locks.
+    trap '$opt_dry_run || $RM $removelist; trap - TERM; kill -s TERM "$"; exit 143' TERM
 
     func_to_tool_file "$srcfile" func_convert_file_msys_to_w32
     srcfile=$func_to_tool_file_result
@@ -1804,7 +1806,7 @@ compiler."
       fi
 
       func_show_eval_locale "$command"	\
-          'test -n "$output_obj" && $RM $removelist; exit $EXIT_FAILURE'
+          'error=$?; $opt_dry_run || $RM $removelist; exit $error'
 
       if test warn = "$need_locks" &&
 	 test "X`cat $lockfile 2>/dev/null`" != "X$srcfile"; then
@@ -1853,7 +1855,7 @@ compiler."
       # Suppress compiler output if we already did a PIC compilation.
       func_append command "$suppress_output"
       func_show_eval_locale "$command" \
-        '$opt_dry_run || $RM $removelist; exit $EXIT_FAILURE'
+        'error=$?; $opt_dry_run || $RM $removelist; exit $error'
 
       if test warn = "$need_locks" &&
 	 test "X`cat $lockfile 2>/dev/null`" != "X$srcfile"; then
