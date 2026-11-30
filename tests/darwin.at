@@ -444,3 +444,24 @@ for dir in inst/lib "$libdir"; do
 done
 
 AT_CLEANUP
+
+AT_SETUP([darwin split compiler target])
+AT_KEYWORDS([darwin clang target])
+case $host_os in
+  darwin*) ;;
+  *) AT_CHECK([exit 77]) ;;
+esac
+
+AT_DATA([target.c], [[
+int whp_target_test(void) { return 0; }
+]])
+
+# The compiler must support the two-token target spelling before testing
+# Libtool's argument parser with the same native target.
+target=`$CC -dumpmachine 2>/dev/null`
+AT_CHECK([test -n "$target" || exit 77])
+AT_CHECK([$CC $CPPFLAGS $CFLAGS -target "$target" -c target.c -o target.o >/dev/null 2>&1 || exit 77])
+AT_CHECK([$LIBTOOL --mode=compile --tag=CC $CC $CPPFLAGS $CFLAGS -target "$target" -c target.c -o target.lo], [0], [ignore], [ignore])
+AT_CHECK([$LIBTOOL --mode=link --tag=CC $CC $CFLAGS $LDFLAGS -target "$target" -o libtarget.la target.lo -rpath /nonexistent], [0], [ignore], [ignore])
+AT_CHECK([test -f .libs/libtarget.dylib])
+AT_CLEANUP
