@@ -2565,8 +2565,10 @@ func_mode_install ()
 
 	library_names=
 	old_library=
+	libdir=
 	relink_command=
 	func_source "$file"
+	test -n "$libdir" || func_fatal_error "missing libdir in libtool archive '$file'"
 
 	# Add the libdir to current_libdirs if it is the destination.
 	if test "X$destdir" = "X$libdir"; then
@@ -2594,17 +2596,16 @@ func_mode_install ()
 	  func_stripname '' '/' "$destdir"
 	  s_destdir=$func_stripname_result
 
-	  # Determine the prefix the user has applied to our future dir.
-	  inst_prefix_dir=`$ECHO "X$s_destdir" | $Xsed -e "s%$destlibdir\$%%"`
-
-	  # Don't allow the user to place us outside of our expected
-	  # location b/c this prevents finding dependent libraries that
-	  # are installed to the same prefix.
-	  # At present, this check doesn't affect windows .dll's that
-	  # are installed into $libdir/../bin (currently, that works fine)
-	  # but it's something to keep an eye on.
-	  test "$inst_prefix_dir" = "$destdir" && \
-	    func_fatal_error "error: cannot install '$file' to a directory not ending in $libdir"
+	  # Match the recorded installation directory literally, not as a regex.
+	  # Only a staging prefix may precede the final libdir.
+	  case $s_destdir in
+	    *"$destlibdir")
+	      inst_prefix_dir=${s_destdir%"$destlibdir"}
+	      ;;
+	    *)
+	      func_fatal_error "error: cannot install '$file' to a directory not ending in $libdir"
+	      ;;
+	  esac
 
 	  if test -n "$inst_prefix_dir"; then
 	    # Stick the inst_prefix_dir data into the link command.
@@ -6312,6 +6313,7 @@ func_mode_link ()
 	dlname=
 	dlopen=
 	dlpreopen=
+	dependency_libs=
 	libdir=
 	library_names=
 	old_library=
