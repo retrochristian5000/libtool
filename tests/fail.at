@@ -118,3 +118,43 @@ FAIL_CHECK([$LIBTOOL --mode=link $CC $CFLAGS $LDFLAGS -o d$EXEEXT d.$OBJEXT -L])
 
 m4_popdef([FAIL_CHECK])
 AT_CLEANUP
+
+AT_SETUP([compiler termination status and cleanup])
+AT_KEYWORDS([libtool signal])
+case $host_os in
+  mingw* | windows* | msys*) AT_CHECK([exit 77]) ;;
+esac
+
+AT_DATA([signal.c], [[
+int signal_test(void) { return 0; }
+]])
+AT_DATA([signal-cc], [[#! /bin/sh
+out=signal.o
+while test "$#" -gt 0; do
+  case $1 in
+    -o) shift; out=$1 ;;
+  esac
+  shift
+done
+# Simulate a compiler interrupted after creating its output.
+echo incomplete > "$out"
+if test "$WHP_TEST_TERM" = yes; then
+  kill -s TERM "$$"
+fi
+exit 23
+]])
+chmod +x signal-cc
+eval `$LIBTOOL --config | $GREP '^objdir='`
+# Derive the signal status from the test shell instead of assuming 143.
+export WHP_TEST_TERM
+for WHP_TEST_TERM in yes no; do
+  expected=0
+  ./signal-cc || expected=$?
+  rm -f signal.o
+  AT_CHECK([test "$expected" -ne 0])
+  actual=0
+  $LIBTOOL --mode=compile --tag=CC ./signal-cc -c signal.c -o signal.lo || actual=$?
+  AT_CHECK([test "$actual" = "$expected"])
+  AT_CHECK([test ! -f signal.lo && test ! -f signal.o && test ! -f "$objdir/signal.o"])
+done
+AT_CLEANUP
