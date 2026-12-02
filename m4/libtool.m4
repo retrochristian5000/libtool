@@ -1145,6 +1145,14 @@ m4_defun_once([_LT_REQUIRED_DARWIN_CHECKS],[
 	rm -f conftest.*
       fi])
 
+    # arm64e authenticated pointers require chained fixups.  The
+    # compiler-selected ABI can differ from the canonical host_cpu.
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+#if !defined(__APPLE__) || !defined(__arm64e__)
+#error not Apple arm64e
+#endif
+    ]], [[]])], [lt_darwin_arm64e=yes], [lt_darwin_arm64e=no])
+
     # Feature test to disable chained fixups since it is not
     # compatible with '-undefined dynamic_lookup'
     AC_CACHE_CHECK([for -no_fixup_chains linker flag],
@@ -1210,7 +1218,8 @@ _LT_EOF
           _lt_dar_allow_undefined='$wl-flat_namespace $wl-undefined ${wl}suppress' ;;
         *)
           _lt_dar_allow_undefined='$wl-undefined ${wl}dynamic_lookup'
-          if test yes = "$lt_cv_support_no_fixup_chains"; then
+          if test no = "$lt_darwin_arm64e" &&
+             test yes = "$lt_cv_support_no_fixup_chains"; then
             AS_VAR_APPEND([_lt_dar_allow_undefined], [' $wl-no_fixup_chains'])
           fi
         ;;
