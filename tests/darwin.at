@@ -465,3 +465,42 @@ AT_CHECK([$LIBTOOL --mode=compile --tag=CC $CC $CPPFLAGS $CFLAGS -target "$targe
 AT_CHECK([$LIBTOOL --mode=link --tag=CC $CC $CFLAGS $LDFLAGS -target "$target" -o libtarget.la target.lo -rpath /nonexistent], [0], [ignore], [ignore])
 AT_CHECK([test -f .libs/libtarget.dylib])
 AT_CLEANUP
+
+
+AT_SETUP([darwin module policy is independent of cached linker support])
+AT_KEYWORDS([darwin cache])
+case $host_os in
+  darwin* | rhapsody*) ;;
+  *) AT_CHECK([exit 77]) ;;
+esac
+
+AT_DATA([configure.ac],
+[[AC_INIT([module-policy], ]AT_PACKAGE_VERSION[, ]AT_PACKAGE_BUGREPORT[)
+AC_CONFIG_MACRO_DIRS([m4])
+AM_INIT_AUTOMAKE([foreign])
+AC_PROG_CC
+LT_INIT
+printf '%s\n' "$_lt_dar_single_mod_enabled" > module-policy
+AC_CONFIG_FILES([Makefile])
+AC_OUTPUT
+]])
+AT_DATA([Makefile.am], [[ACLOCAL_AMFLAGS = -I m4
+]])
+LT_AT_LIBTOOLIZE([--copy --force])
+LT_AT_AUTORECONF([--force --install])
+
+# Seed capability to avoid dependence on the installed Darwin linker.
+# A legacy cache value may contain an old policy-dependent answer.
+LT_AT_CONFIGURE([--cache-file=config.cache LT_MULTI_MODULE=yes lt_cv_apple_cc_single_mod=no lt_cv_apple_cc_single_mod_supported=yes])
+AT_CHECK([cat module-policy], [0], [no
+])
+LT_AT_CONFIGURE([--cache-file=config.cache LT_MULTI_MODULE=])
+AT_CHECK([cat module-policy], [0], [yes
+])
+LT_AT_CONFIGURE([--cache-file=config.cache LT_MULTI_MODULE=yes])
+AT_CHECK([cat module-policy], [0], [no
+])
+LT_AT_CONFIGURE([--cache-file=unsupported.cache LT_MULTI_MODULE= lt_cv_apple_cc_single_mod_supported=no])
+AT_CHECK([cat module-policy], [0], [no
+])
+AT_CLEANUP

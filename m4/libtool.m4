@@ -1116,34 +1116,29 @@ m4_defun_once([_LT_REQUIRED_DARWIN_CHECKS],[
     _LT_DECL([], [OTOOL64], [1],
       [ldd/readelf like tool for 64 bit Mach-O binaries on Mac OS X 10.4])
 
-    AC_CACHE_CHECK([for -single_module linker flag],[lt_cv_apple_cc_single_mod],
-      [lt_cv_apple_cc_single_mod=no
-      if test -z "$LT_MULTI_MODULE"; then
-	# By default we will add the -single_module flag. You can override
-	# by either setting the environment variable LT_MULTI_MODULE
-	# non-empty at configure time, or by adding -multi_module to the
-	# link flags.
-	rm -rf libconftest.dylib*
-	echo "int foo(void){return 1;}" > conftest.c
-	echo "$LTCC $LTCFLAGS $LDFLAGS -o libconftest.dylib \
+    # Cache linker capability only, not the current module policy.
+    AC_CACHE_CHECK([for -single_module linker flag],[lt_cv_apple_cc_single_mod_supported],
+      [lt_cv_apple_cc_single_mod_supported=no
+      rm -rf libconftest.dylib*
+      echo "int foo(void){return 1;}" > conftest.c
+      echo "$LTCC $LTCFLAGS $LDFLAGS -o libconftest.dylib \
 -dynamiclib -Wl,-single_module conftest.c" >&AS_MESSAGE_LOG_FD
-	$LTCC $LTCFLAGS $LDFLAGS -o libconftest.dylib \
-	  -dynamiclib -Wl,-single_module conftest.c 2>conftest.err
-        _lt_result=$?
-	# If there is a non-empty error log, and "single_module"
-	# appears in it, assume the flag caused a linker warning
-        if test -s conftest.err && $GREP single_module conftest.err; then
-	  cat conftest.err >&AS_MESSAGE_LOG_FD
-	# Otherwise, if the output was created with a 0 exit code from
-	# the compiler, it worked.
-	elif test -f libconftest.dylib && test 0 = "$_lt_result"; then
-	  lt_cv_apple_cc_single_mod=yes
-	else
-	  cat conftest.err >&AS_MESSAGE_LOG_FD
-	fi
-	rm -rf libconftest.dylib*
-	rm -f conftest.*
-      fi])
+      $LTCC $LTCFLAGS $LDFLAGS -o libconftest.dylib \
+        -dynamiclib -Wl,-single_module conftest.c 2>conftest.err
+      _lt_result=$?
+      # If there is a non-empty error log, and "single_module"
+      # appears in it, assume the flag caused a linker warning
+      if test -s conftest.err && $GREP single_module conftest.err; then
+        cat conftest.err >&AS_MESSAGE_LOG_FD
+      # Otherwise, if the output was created with a 0 exit code from
+      # the compiler, it worked.
+      elif test -f libconftest.dylib && test 0 = "$_lt_result"; then
+        lt_cv_apple_cc_single_mod_supported=yes
+      else
+        cat conftest.err >&AS_MESSAGE_LOG_FD
+      fi
+      rm -rf libconftest.dylib*
+      rm -f conftest.*])
 
     # arm64e authenticated pointers require chained fixups.  The
     # compiler-selected ABI can differ from the canonical host_cpu.
@@ -1226,7 +1221,13 @@ _LT_EOF
       esac
     ;;
   esac
-    if test yes = "$lt_cv_apple_cc_single_mod"; then
+    # LT_MULTI_MODULE is a configure-time policy, not a cached feature.
+    # A nonempty value suppresses -single_module for this invocation.
+    _lt_dar_single_mod_enabled=no
+    _lt_dar_single_mod=
+    if test -z "$LT_MULTI_MODULE" &&
+       test yes = "$lt_cv_apple_cc_single_mod_supported"; then
+      _lt_dar_single_mod_enabled=yes
       _lt_dar_single_mod='$single_module'
     fi
     _lt_dar_needs_single_mod=no
@@ -1289,7 +1290,7 @@ m4_defun([_LT_DARWIN_LINKER_FEATURES],
     _LT_TAGVAR(archive_expsym_cmds, $1)="$SED 's|^|_|' < \$export_symbols > \$output_objdir/\$libname-symbols.expsym~\$CC -dynamiclib \$allow_undefined_flag -o \$lib \$libobjs \$deplibs \$compiler_flags -install_name \$rpath/\$soname \$verstring $_lt_dar_single_mod$_lt_dar_export_syms$_lt_dsymutil"
     _LT_TAGVAR(module_expsym_cmds, $1)="$SED -e 's|^|_|' < \$export_symbols > \$output_objdir/\$libname-symbols.expsym~\$CC \$allow_undefined_flag -o \$lib -bundle \$libobjs \$deplibs \$compiler_flags$_lt_dar_export_syms$_lt_dsymutil"
     m4_if([$1], [CXX],
-[   if test yes = "$_lt_dar_needs_single_mod" -a yes != "$lt_cv_apple_cc_single_mod"; then
+[   if test yes = "$_lt_dar_needs_single_mod" -a yes != "$_lt_dar_single_mod_enabled"; then
       _LT_TAGVAR(archive_cmds, $1)="\$CC -r -keep_private_externs $stdlibflag -o \$lib-master.o \$libobjs~\$CC -dynamiclib \$allow_undefined_flag -o \$lib \$lib-master.o \$deplibs \$compiler_flags -install_name \$rpath/\$soname \$verstring$_lt_dsymutil"
       _LT_TAGVAR(archive_expsym_cmds, $1)="$SED 's|^|_|' < \$export_symbols > \$output_objdir/\$libname-symbols.expsym~\$CC -r -keep_private_externs $stdlibflag -o \$lib-master.o \$libobjs~\$CC -dynamiclib \$allow_undefined_flag -o \$lib \$lib-master.o \$deplibs \$compiler_flags -install_name \$rpath/\$soname \$verstring$_lt_dar_export_syms$_lt_dsymutil"
     fi
