@@ -617,6 +617,8 @@ func_serial_update_check ()
     if test -f "$my_destfile"; then
       test 0 = "$my_src_serial" && {
         func_warning file "no serial number on '$my_srcfile', not copying."
+        # Do not inherit the previous file's copy decision.
+        func_serial_update_check_result=false
 	return
       }
 
