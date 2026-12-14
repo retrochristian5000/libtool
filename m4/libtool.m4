@@ -3121,7 +3121,16 @@ linux* | ironclad*-gnu | k*bsd*-gnu | kopensolaris*-gnu | gnu*)
   # 'ldconfig -N -X -v | grep ^/' on 64bit Fedora does not report /usr/lib64,
   # even though it is searched at run-time.  Try to do the best guess by
   # appending ld.so.conf contents (and includes) to the search path.
-  if test -f /etc/ld.so.conf; then
+  # The build machine's loader configuration is not target metadata.
+  # Also exclude native-triplet compilers using an alternate sysroot.
+  lt_native_sysroot=
+  if test "$build" = "$host" && test -z "$lt_sysroot" &&
+     test yes = "$GCC"; then
+    lt_native_sysroot=`$CC $CPPFLAGS $CFLAGS $LDFLAGS --print-sysroot 2>/dev/null` || lt_native_sysroot=
+  fi
+  if test "$build" = "$host" && test -z "$lt_sysroot" &&
+     { test -z "$lt_native_sysroot" || test / = "$lt_native_sysroot"; } &&
+     test -f /etc/ld.so.conf; then
     lt_ld_extra=`awk '/^include / { system(sprintf("cd /etc; cat %s 2>/dev/null", \[$]2)); skip = 1; } { if (!skip) print \[$]0; skip = 0; }' < /etc/ld.so.conf | $SED -e 's/#.*//;/^[	 ]*hwcap[	 ]/d;s/[:,	]/ /g;s/=[^=]*$//;s/=[^= ]* / /g;s/"//g;/^$/d' | tr '\n' ' '`
     sys_lib_dlsearch_path_spec="/lib /usr/lib $lt_ld_extra"
   fi
